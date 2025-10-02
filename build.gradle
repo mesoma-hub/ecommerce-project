@@ -1,0 +1,77 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.5.6'
+	id 'io.spring.dependency-management' version '1.1.7'
+    // ⭐️ New: Use the official OpenAPI Generator plugin
+    id 'org.openapi.generator' version '7.7.0' // Use the latest stable version
+}
+
+group = 'org.ecommerce'
+version = '0.0.1-SNAPSHOT'
+description = 'ecommerce-project'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+openApiGenerate {
+    generatorName = "spring" // Use the spring generator
+    inputSpec = "$rootDir/src/main/resources/api/openapi.yaml" // Path to your API spec
+    outputDir = layout.buildDirectory.dir("generated").get().toString() // Output directory for generated code
+    apiPackage = "org.ecommerce.api" // Package for API interfaces
+    modelPackage = "org.ecommerce.model" // Package for model classes
+
+    // Configuration options from your old rawOptions/config.json
+    configOptions = [
+            dateLibrary: "java8",
+            delegatePattern: "true",
+            interfaceOnly: "true", // Recommended: generates interfaces, not concrete classes
+            skipDefaultInterface: "true",
+            // The type/import mappings are usually not needed with modern Spring generators
+            // but you can add them if necessary via system properties or an external config file.
+    ]
+
+    // This tells Gradle to add the generated code to the compilation path
+    typeMappings = [
+            URI: 'java.net.URI'
+            ]
+    importMappings = [
+            URI: 'java.net.URI'
+            ]
+}
+
+// ⭐️ Configuration to make sure compilation depends on code generation
+sourceSets {
+    main {
+        java {
+            srcDir "${openApiGenerate.outputDir.get()}/src/main/java"
+        }
+    }
+}
+compileJava.dependsOn tasks.openApiGenerate
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-hateoas'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    // Dependencies required by the generated OpenAPI code
+    // These replace the old 'compileOnly' and 'implementation' blocks related to Swagger/OpenAPI
+    implementation 'io.swagger.core.v3:swagger-annotations:2.2.22' // Updated version for Boot 3
+    implementation 'org.openapitools:jackson-databind-nullable:0.2.6' // Updated version
+    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-xml'
+
+    runtimeOnly 'com.h2database:h2'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
